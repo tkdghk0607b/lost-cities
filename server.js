@@ -57,7 +57,7 @@ function getScores(room){
 }
 function getTotals(room){
   const scores=getScores(room);
-  return scores.map((s,i)=>Object.values(s).reduce((a,b)=>a+b,0)+(room.players[i].objectiveBonus||0));
+  return scores.map((s,i)=>Object.values(s).reduce((a,b)=>a+b,0)+((room.players?.[i]?.objectiveBonus)||0));
 }
 function countExpeditions(room,idx){
   return COLORS.filter(c=>(room.expeditions[idx][c]||[]).length>0).length;
