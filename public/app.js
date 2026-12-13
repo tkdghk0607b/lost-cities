@@ -30,17 +30,27 @@ function render(){
  $("actionLabel").textContent=game.lastAction||"";
  $("handCount").textContent=`${game.hand.length}장`;
  const board=$("board");board.innerHTML="";
- COLORS.forEach(color=>{
-   const t=document.createElement("div");t.className="track";
-   const cards=game.expeditions[game.you][color]||[];
-   const other=game.expeditions[1-game.you][color]||[];
-   const head=document.createElement("div");head.className="trackhead";head.textContent=NAMES[color];head.innerHTML+=`<small>상대 ${other.length}장</small>`;
-   const col=document.createElement("div");col.className="trackcol";
-   if(!cards.length)col.innerHTML='<div class="empty">미개척</div>';
-   cards.forEach(c=>col.appendChild(makeCard(c,true)));
-   const score=document.createElement("div");score.className="score";score.textContent=`${game.scores[game.you][color]}점`;
-   t.append(head,col,score);board.appendChild(t);
+ // 두 플레이어의 탐험판을 항상 위아래로 함께 표시
+ [1-game.you, game.you].forEach(playerIdx=>{
+   const row=document.createElement("section");
+   row.className="player-board"+(playerIdx===game.you?" mine":" opponent-board");
+   const title=document.createElement("div");title.className="player-board-title";
+   const player=game.players[playerIdx];
+   title.innerHTML=`<b>${playerIdx===game.you?"내 탐험":(player?.name||"상대방")+" 탐험"}</b><span>${game.totals[playerIdx]}점</span>`;
+   const tracks=document.createElement("div");tracks.className="tracks-grid";
+   COLORS.forEach(color=>{
+     const t=document.createElement("div");t.className="track";
+     const cards=game.expeditions[playerIdx][color]||[];
+     const head=document.createElement("div");head.className="trackhead";head.textContent=NAMES[color];
+     const col=document.createElement("div");col.className="trackcol";
+     if(!cards.length)col.innerHTML='<div class="empty">미개척</div>';
+     cards.forEach(c=>col.appendChild(makeCard(c,true)));
+     const score=document.createElement("div");score.className="score";score.textContent=`${game.scores[playerIdx][color]}점`;
+     t.append(head,col,score);tracks.appendChild(t);
+   });
+   row.append(title,tracks);board.appendChild(row);
  });
+ renderDiscardBoard();
  const hand=$("hand");hand.innerHTML="";
  game.hand.slice().sort((a,b)=>COLORS.indexOf(a.color)-COLORS.indexOf(b.color)||(a.type===b.type?((a.value||0)-(b.value||0)):a.type==="investment"?-1:1)).forEach(c=>{
    const el=makeCard(c);if(selected===c.id)el.classList.add("selected");
@@ -60,12 +70,30 @@ function openCardAction(card){
  $("modalCancel").onclick=()=>{modal.hidden=true;selected=null;render();};modal.hidden=false;
 }
 $("drawDeck").onclick=()=>{socket.emit("drawCard",{source:"deck"});};
-function drawChoices(){
- const wrap=$("discardChoices");wrap.innerHTML="";
- COLORS.forEach(c=>{const n=game.discard[c].length;const b=document.createElement("button");b.textContent=`${NAMES[c]} 버림 더미 (${n})`;b.disabled=!n||c===game.lastDiscardColor;b.onclick=()=>{socket.emit("drawCard",{source:"discard",color:c});};wrap.appendChild(b);});
+function renderDiscardBoard(){
+ const wrap=$("discardBoard");
+ if(!wrap)return;
+ wrap.innerHTML="";
+ COLORS.forEach(color=>{
+   const pile=game.discard[color]||[];
+   const top=pile.length?pile[pile.length-1]:null;
+   const item=document.createElement("div");item.className="discard-pile";
+   const label=document.createElement("div");label.className="discard-label";label.textContent=NAMES[color];
+   const topBox=document.createElement("div");topBox.className="discard-top"+(top?" has-card":"");
+   if(top){
+     topBox.classList.add(top.color);
+     topBox.innerHTML=top.type==="investment"?'<span class="discard-symbol">×</span><small>투자</small>':`<strong>${top.value}</strong>`;
+   }else{
+     topBox.innerHTML='<span class="discard-empty">비어 있음</span>';
+   }
+   const count=document.createElement("div");count.className="discard-count";count.textContent=`${pile.length}장`;
+   item.append(label,topBox,count);
+   const canTake=pendingDraw&&top&&color!==game.lastDiscardColor&&!game.finished;
+   if(canTake){item.classList.add("can-take");item.title="눌러서 가져오기";item.onclick=()=>socket.emit("drawCard",{source:"discard",color});}
+   else if(pendingDraw&&top&&color===game.lastDiscardColor){item.classList.add("blocked");}
+   wrap.appendChild(item);
+ });
 }
-const oldRender=render;
-render=function(){oldRender();if(game&&pendingDraw&&!game.finished)drawChoices();};
 function renderResult(){
  const r=$("result");r.innerHTML="<div class='win'>게임 종료!</div>";
  game.players.forEach((p,i)=>{const row=document.createElement("div");row.className="resultrow";row.innerHTML=`<span>${p.name}${i===game.you?" (나)":""}</span><b>${game.totals[i]}점</b>`;r.appendChild(row);});
