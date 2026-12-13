@@ -38,3 +38,11 @@
  .discard-top{height:49px}
  .discard-top strong{font-size:21px}
 }
+
+
+/* Color-code the top card in each discard pile */
+.discard-top.has-card.yellow { background:#f3d66a; border-color:#e6c34e; }
+.discard-top.has-card.blue   { background:#9ec9e8; border-color:#7eb4da; }
+.discard-top.has-card.white  { background:#f0f1ed; border:1px solid #cbd2ca; }
+.discard-top.has-card.green  { background:#a8cda9; border-color:#88b88b; }
+.discard-top.has-card.red    { background:#e9a09a; border-color:#d9827b; }
